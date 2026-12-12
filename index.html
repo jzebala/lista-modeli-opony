@@ -1,0 +1,2061 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Generator list HTML — Opony do hulajnóg</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Inter & JetBrains Mono Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+          colors: {
+            surface: '#f4f6f9',
+          }
+        }
+      }
+    };
+  </script>
+</head>
+<body class="bg-[#f4f6f9] text-slate-800 font-sans antialiased min-h-screen">
+
+  <!-- Główny kontener aplikacji -->
+  <div class="max-w-7xl mx-auto px-3 sm:px-5 lg:px-6 py-4 sm:py-6 space-y-4">
+
+    <!-- Nagłówek i status połączenia z Google Sheets -->
+    <header class="bg-white rounded-2xl shadow-sm border border-slate-200/80 px-4 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center shadow-sm shrink-0">
+          <!-- Ikona koła / opony SVG -->
+          <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+            <circle cx="12" cy="12" r="9" />
+            <circle cx="12" cy="12" r="4" />
+            <path stroke-linecap="round" d="M12 3v5M12 16v5M3 12h5M16 12h5" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-bold text-slate-900 leading-tight">Generator list HTML — Opony do hulajnóg</h1>
+          <p class="text-xs sm:text-sm text-slate-500">Wpisz rozmiar opony, wybierz modele i skopiuj gotową listę do opisu oferty</p>
+        </div>
+      </div>
+
+      <!-- Status źródła danych + przycisk odświeżania -->
+      <div class="flex flex-wrap items-center gap-2.5 sm:justify-end">
+        <div id="statusBadge" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-100 border border-slate-200 text-xs font-medium text-slate-600">
+          <span id="statusDot" class="w-2.5 h-2.5 rounded-full bg-slate-400 shrink-0"></span>
+          <span id="statusText">Ładowanie danych z Google Sheets...</span>
+        </div>
+        <button
+          id="refreshBtn"
+          type="button"
+          class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-white hover:bg-slate-50 active:bg-slate-100 border border-slate-300 text-xs sm:text-sm font-medium text-slate-700 shadow-xs transition cursor-pointer"
+          title="Pobierz ponownie najnowsze dane z Google Sheets"
+        >
+          <svg id="refreshIcon" class="w-4 h-4 text-slate-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+          <span>Odśwież z arkusza</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Panel wyszukiwania rozmiaru opony -->
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-4 sm:p-5">
+      <label for="sizeSearchInput" class="block text-sm font-semibold text-slate-800 mb-2">
+        Szukany rozmiar opony
+      </label>
+
+      <div class="relative" id="searchContainer">
+        <div class="relative flex items-center">
+          <svg class="w-5 h-5 text-slate-400 absolute left-3.5 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 1010.5 18a7.5 7.5 0 006.15-3.35z" />
+          </svg>
+          <input
+            id="sizeSearchInput"
+            type="text"
+            autocomplete="off"
+            spellcheck="false"
+            placeholder="Wpisz rozmiar opony, np. 10x3, 80/65-6, 10x2.75-6.5..."
+            class="w-full pl-11 pr-11 py-3 rounded-xl border border-slate-300 bg-slate-50/50 focus:bg-white focus:border-blue-600 focus:ring-4 focus:ring-blue-600/15 text-base font-medium text-slate-900 placeholder-slate-400 outline-none transition"
+          />
+          <button
+            id="clearSearchBtn"
+            type="button"
+            aria-label="Wyczyść wyszukiwanie"
+            class="hidden absolute right-2.5 p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 transition cursor-pointer"
+          >
+            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- Rozwijana lista podpowiedzi (Autouzupełnianie) -->
+        <div
+          id="autocompleteDropdown"
+          class="hidden absolute z-30 left-0 right-0 mt-1.5 bg-white rounded-xl shadow-xl border border-slate-200 max-h-80 overflow-y-auto divide-y divide-slate-100"
+          role="listbox"
+        ></div>
+      </div>
+
+      <!-- Informacja o uwzględnionych równoważnych zapisach (synonimach) -->
+      <div id="synonymInfoBar" class="hidden mt-3 flex flex-wrap items-center gap-2 px-3.5 py-2 rounded-xl bg-blue-50 border border-blue-200/80 text-xs sm:text-sm text-blue-900">
+        <svg class="w-4 h-4 text-blue-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+        <span class="font-medium">Uwzględnione równoważne zapisy:</span>
+        <span id="synonymInfoText" class="font-mono font-semibold text-blue-700"></span>
+      </div>
+    </section>
+
+    <!-- Panel priorytetów marek (Drag & Drop) -->
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-4 sm:p-5 space-y-3.5">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
+        <div>
+          <h2 class="text-sm font-semibold text-slate-900">Priorytet marek</h2>
+          <p class="text-xs text-slate-500">Przeciągnij kafelki myszką, aby ustalić kolejność wyświetlania marek na górze listy.</p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <!-- Dyskretny przycisk przywracania domyślnej kolejności z arkusza -->
+          <button
+            id="resetPrioritiesBtn"
+            type="button"
+            title="Usuwa lokalne zmiany i wczytuje domyślną kolejność marek z zakładki Kolejność w Google Sheets"
+            class="inline-flex items-center gap-1.5 px-2.5 py-2 rounded-xl bg-white hover:bg-slate-100 active:bg-slate-200/70 border border-slate-200 text-xs font-medium text-slate-600 transition cursor-pointer"
+          >
+            <svg class="w-3.5 h-3.5 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6" />
+            </svg>
+            <span id="resetPrioritiesText">Przywróć z arkusza</span>
+          </button>
+
+          <!-- Checkbox wyłączający priorytety -->
+          <label class="inline-flex items-center gap-2.5 px-3 py-2 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 cursor-pointer select-none transition">
+            <input
+              id="disablePrioritiesCheckbox"
+              type="checkbox"
+              class="w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer"
+            />
+            <span class="text-xs sm:text-sm font-medium text-slate-700">Wyłącz priorytety (sortuj A–Z)</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- Kafelki marek priorytetowych + dodawanie marki -->
+      <div id="prioritySectionBody" class="space-y-3 transition-opacity duration-200">
+        <div id="priorityTilesContainer" class="flex flex-wrap items-center gap-2 min-h-[42px] p-2 rounded-xl bg-slate-50/80 border border-dashed border-slate-300">
+          <!-- Kafelki renderowane dynamicznie przez JS -->
+        </div>
+
+        <!-- Formularz dodawania nowej marki priorytetowej -->
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+          <div class="relative flex-1 max-w-md">
+            <input
+              id="addBrandInput"
+              type="text"
+              list="availableBrandsList"
+              placeholder="Wybierz lub wpisz markę do dodania..."
+              class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white focus:border-blue-600 focus:ring-3 focus:ring-blue-600/15 text-sm text-slate-800 placeholder-slate-400 outline-none transition"
+            />
+            <datalist id="availableBrandsList"></datalist>
+          </div>
+          <button
+            id="addBrandBtn"
+            type="button"
+            class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 active:bg-slate-950 text-white text-sm font-medium shadow-xs transition cursor-pointer"
+          >
+            <span>+ Dodaj</span>
+          </button>
+          <span id="addBrandFeedback" class="text-xs text-amber-600 font-medium hidden"></span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Układ 2-kolumnowy: Lewa = selekcja modeli, Prawa = kod HTML i podgląd -->
+    <main class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+
+      <!-- LEWA KOLUMNA: Lista pasujących modeli z checkboxami -->
+      <section class="lg:col-span-6 bg-white rounded-2xl shadow-sm border border-slate-200/80 flex flex-col overflow-hidden">
+        <div class="px-4 sm:px-5 py-3.5 border-b border-slate-200/80 bg-slate-50/70 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm sm:text-base font-semibold text-slate-900">Pasujące modele</h2>
+            <p id="selectionCounter" class="text-xs text-slate-500 mt-0.5">Wpisz rozmiar opony, aby wyświetlić modele</p>
+          </div>
+        </div>
+
+        <!-- Kontener listy modeli -->
+        <div id="resultsListContainer" class="divide-y divide-slate-100 max-h-[600px] overflow-y-auto">
+          <!-- Stan początkowy -->
+          <div class="p-8 text-center text-slate-400">
+            <svg class="w-10 h-10 mx-auto mb-2.5 text-slate-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
+            </svg>
+            <p class="text-sm font-medium text-slate-600">Brak wybranego rozmiaru</p>
+            <p class="text-xs text-slate-400 mt-1">Wpisz rozmiar w polu powyżej lub wybierz go z listy podpowiedzi.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- PRAWA KOLUMNA: Wygenerowany kod HTML + Podgląd -->
+      <section class="lg:col-span-6 space-y-4">
+
+        <!-- Karta z kodem HTML -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+          <div class="px-4 sm:px-5 py-3.5 border-b border-slate-200/80 bg-slate-50/70 flex flex-wrap items-center justify-between gap-2.5">
+            <div>
+              <h2 class="text-sm sm:text-base font-semibold text-slate-900">Kod HTML do opisu oferty</h2>
+              <p class="text-xs text-slate-500 mt-0.5">Gotowa lista wypunktowana &lt;ul&gt;&lt;li&gt;</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2.5">
+              <!-- Checkbox grupowania po marce -->
+              <label class="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 cursor-pointer select-none transition">
+                <input
+                  id="groupByBrandCheckbox"
+                  type="checkbox"
+                  class="w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer"
+                />
+                <span class="text-xs sm:text-sm font-medium text-slate-700">Grupuj po marce</span>
+              </label>
+
+              <button
+                id="copyHtmlBtn"
+                type="button"
+                disabled
+                class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 active:bg-blue-800 disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed text-white text-sm font-semibold shadow-sm transition cursor-pointer"
+              >
+                <svg id="copyIcon" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                </svg>
+                <span id="copyBtnText">Kopiuj kod HTML</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="p-4 sm:p-5">
+            <div id="copyErrorMsg" class="hidden mb-3 px-3.5 py-2 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700 font-medium">
+              Nie udało się automatycznie skopiować kodu do schowka. Kod został zaznaczony poniżej — skopiuj go ręcznie (Ctrl+C / Cmd+C).
+            </div>
+            <pre
+              id="htmlCodeOutput"
+              class="w-full min-h-[180px] max-h-[340px] overflow-auto p-4 rounded-xl bg-slate-900 text-slate-100 font-mono text-xs sm:text-[13px] leading-relaxed whitespace-pre-wrap break-words border border-slate-800"
+            ><span class="text-slate-500">&lt;!-- Tutaj pojawi się wygenerowany kod HTML --&gt;</span></pre>
+          </div>
+        </div>
+
+        <!-- Karta z podglądem wizualnym -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+          <div class="px-4 sm:px-5 py-3 border-b border-slate-200/80 bg-slate-50/70">
+            <h3 class="text-sm font-semibold text-slate-800">Podgląd w opisie oferty</h3>
+          </div>
+          <div
+            id="htmlPreviewBox"
+            class="p-4 sm:p-5 text-sm text-slate-700 leading-relaxed [&_p]:mb-1.5 [&_b]:font-semibold [&_b]:text-slate-900 [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:space-y-1"
+          >
+            <p class="text-xs text-slate-400 italic">Podgląd listy pojawi się po wybraniu rozmiaru i zaznaczeniu co najmniej jednego modelu.</p>
+          </div>
+        </div>
+
+      </section>
+    </main>
+  </div>
+
+  <!-- Główna logika aplikacji -->
+  <script>
+    (() => {
+      'use strict';
+
+      // =========================================================================
+      // 1. KONFIGURACJA GOOGLE SHEETS I KLUCZE LOCALSTORAGE
+      // =========================================================================
+      const SPREADSHEET_ID = '1piZMoWQy39unr1GKJABIWTtq9fp2N3cl7TrgpH_TIv8';
+      const SHEET_MAIN = 'Inoparts - Rozmiar opon';
+      const SHEET_SYNONYMS = 'Rozmiary podobne';
+      const SHEET_ORDER = 'Kolejność';
+      const JSONP_TIMEOUT_MS = 7000;
+
+      const STORAGE_KEYS = {
+        PRIORITIES: 'inoparts_priority_brands_v1',
+        DISABLE_PRIORITIES: 'inoparts_disable_priorities_v1',
+        CACHE_DATA: 'inoparts_sheets_cache_v1',
+      };
+
+      const DEFAULT_PRIORITIES = ['Ausom', 'Kamikaze', 'KuKirin', 'Xiaomi'];
+
+      // =========================================================================
+      // 2. WBUDOWANA KOPIA ZAPASOWA OFFLINE (SNAPSHOT ARKUSZA)
+      // =========================================================================
+      const FALLBACK_SYNONYMS = [
+        ['10x3', '10x3-6', '80/65-6', '255x80'],
+        ['10x2.75-6.5', '70/65-6.5', '255x70'],
+        ['10x3-6.5', '80/50-6.5', '80/55-6.5'],
+        ['12x4.5-6.5', '110/65-6.5'],
+        ['8.5x2-6.1', '50/75-6.1'],
+        ['10.5x3-7', '80/55-7'],
+      ];
+
+      const FALLBACK_MODELS = [
+        ['Acer', 'Nitro ES Series 4', '60/70-7'],
+        ['Aprilia', 'ESR1', '60/70-6.5'],
+        ['ARWIBON', 'Q13 Pro', '13x5-6.5'],
+        ['Ausom', 'Gosoul 2, Gosoul 2 Pro', '10x2.50-6.5'],
+        ['Ausom', 'Laluz 2 Pro', '10x2.50-6.5'],
+        ['Ausom', 'L1', '10x2.75-6.5 (70/65-6.5)'],
+        ['Ausom', 'Laluz 2 Pro Dual Motor', '10x2.75-6.5 (70/65-6.5)'],
+        ['Ausom', 'L2, L2 Dual Motor', '10x3.0-6.5'],
+        ['Ausom', 'L2 MAX, L2 MAX Dual Motor', '10x3.0-6.5'],
+        ['Ausom', 'DT2 Pro', '10x3.0-6.5'],
+        ['Ausom', 'GX1', '8 1/2x3.0 (8.5x3.0)'],
+        ['Ausom', 'SR1', '80/65-6'],
+        ['Ausom', 'F1 MAX', '80/65-6'],
+        ['Ausom', 'Leopard DT1 Pro', '80/65-6'],
+        ['Blaupunkt', 'ESC608, ESC808, ESC809', '8.5x2-6.1 (50/75-6.1)'],
+        ['BOYUEDA', 'S3-11', '100/55-6.5'],
+        ['BOYUEDA', 'M2', '12x4.5-6.5 (110/65-6.5)'],
+        ['BOYUEDA', 'Q7 Pro Max', '90/55-6'],
+        ['BOYUEDA', 'G6 Galaxy', '90/55-6.5'],
+        ['Dualtron', 'Achilleus', '10x3-6.5'],
+        ['Dualtron', 'Victor', '10x3-6.5'],
+        ['Dualtron', 'X', '125/60-7'],
+        ['Dualtron', 'Thunder', '90/65-6.5'],
+        ['Ducati', 'PRO 2', '10x2.50-6.5'],
+        ['Ducati', 'Pro I Evo, Pro I Evo 2022', '8.5x2-6.1 (50/75-6.1)'],
+        ['Fiat', '500-F85', '8.5x2-6.1 (50/75-6.1)'],
+        ['Frugal', 'Clever, Dynamic, Impulse, Passion, Storm', '8.5x2-6.1 (50/75-6.1)'],
+        ['iScooter', 'W8', '8.5x2-6.1 (50/75-6.1)'],
+        ['Jeep', '2XE', '10x2.50-6.5'],
+        ['Joyor', 'S10-Z', '80/65-6 (255x80)'],
+        ['Joyor', 'T10', '80/65-6 (255x80)'],
+        ['Joyor', 'S10-S', '80/65-6 (255x80)'],
+        ['Kaabo', 'Mantis 8', '8x3.0-5'],
+        ['Kaabo', 'Wolf Warrior 11', '90/65-6.5'],
+        ['Kaabo', 'Wolf Warrior 11+', '90/65-6.5'],
+        ['Kaabo', 'Wolf King', '90/65-6.5'],
+        ['Kamikaze', 'K1', '10x2.75-6.5 (70/65-6.5)'],
+        ['Kamikaze', 'K1 Plus', '10x2.75-6.5 (70/65-6.5)'],
+        ['Kamikaze', 'K1 Max', '10x2.75-6.5 (70/65-6.5)'],
+        ['Kamikaze', 'K1 Lite', '10x2.75-6.5 (70/65-6.5)'],
+        ['Kamikaze', 'K1 Katana', '80/50-6.5 (80/55-6.5, 10x3-6.5)'],
+        ['Kamikaze', 'K1 Plus Tokyo Drift', '90/55-6.5'],
+        ['Kamikaze', 'K1 Max Tokyo Drift', '90/55-6.5'],
+        ['Kugoo', 'G2 Pro', '80/65-6.5'],
+        ['Kugoo', 'G-Booster', '80/65-6.5'],
+        ['KuKirin', 'G4 Max', '105/75-6.5'],
+        ['KuKirin', 'A1', '10x2.75-6.5 (70/65-6.5)'],
+        ['KuKirin', 'G1 PRO', '10x2.75-6.5 (70/65-6.5)'],
+        ['KuKirin', 'G2', '10x2.75-6.5 (70/65-6.5)'],
+        ['KuKirin', 'G2 Master 2025', '10x2.75-6.5 (70/65-6.5)'],
+        ['KuKirin', 'G3', '10x2.75-6.5 (70/65-6.5)'],
+        ['KuKirin', 'G2 Ultra', '10x2.75-6.5 (70/65-6.5)'],
+        ['KuKirin', 'C1 Pro', '14x2.125 (57-254)'],
+        ['KuKirin', 'G2 Master', '255x80, 10x3, 80/65-6'],
+        ['KuKirin', 'G2 MAX', '255x80, 10x3, 80/65-6'],
+        ['KuKirin', 'G3 PRO', '255x80, 10x3, 80/65-6'],
+        ['KuKirin', 'M4', '255x80, 10x3, 80/65-6'],
+        ['KuKirin', 'M4 PRO', '255x80, 10x3, 80/65-6'],
+        ['KuKirin', 'G2 PRO 2022', '8.5x3.0'],
+        ['KuKirin', 'T3', '80/50-6.5'],
+        ['KuKirin', 'T4', '80/55-7 (10.5x3-7)'],
+        ['KuKirin', 'G4 Ultra', '90/55-7.5'],
+        ['KuKirin', 'G4', '90/65-6.5'],
+        ['KuKirin', 'G2 PRO 2024', '9x3.0-5.5'],
+        ['KuKirin', 'M5 PRO', 'Przód: 90/65-6.5 / Tył: 90/55-6'],
+        ['Motus', 'Scooty 10 Lite', '10x2.125-6'],
+        ['Motus', 'PRO 10 Sport DAYTONA', '10x2.50-6'],
+        ['Motus', 'Pro 10 Urban', '10x2.70-6.5'],
+        ['Motus', 'Daytona 10 Max', '10x2.70-6.5'],
+        ['Motus', 'Pro 10, Pro 10 Sport, Pro 10 GT', '255x80, 10x3, 80/65-6'],
+        ['Motus', 'Scooty 10', '60/70-6.5'],
+        ['Motus', 'Scooty 10 Plus', '60/70-6.5'],
+        ['Motus', 'Scooty 10 Pro', '60/70-6.5'],
+        ['Motus', 'Scooty 10 Max', '60/70-6.5'],
+        ['Motus', 'Pro 8.5', '8.5x2 (50-134)'],
+        ['Motus', '8.5', '8.5x2-6.1'],
+        ['Motus', 'PRO 11 Daytona 2025', '90/55-6.5'],
+        ['Motus', 'Pro 11', '90/65-6.5'],
+        ['Motus', 'Pro 8.5 Lite', 'Przód: 8.5x2 (50-134) / Tył: 200x60'],
+        ['Nami', 'Burn-e Viper', '90/65-6.5'],
+        ['Navee', 'V25i, V40i, V50i Pro', '10x2.125, 55/80-6.6'],
+        ['Navee', 'N65', '10x2.50-6.5'],
+        ['Navee', 'GT3 Pro', '10x2.50-6.5'],
+        ['Navee', 'ST3 Pro', '250x64'],
+        ['Navee', 'ST5 Max', '60/70-6.5'],
+        ['Navee', 'GT5 Max', '60/70-6.5'],
+        ['Navee', 'N65i', '80/55-7 (10.5x3-7)'],
+        ['Ninebot', 'F20, F30, F40', '10x2.125-6.5'],
+        ['Ninebot', 'Max G30 (D, D2, E, E2, P, LE, LP)', '60/70-6.5'],
+        ['Ninebot', 'ZT3, ZT3 Pro', '70/60-7.5'],
+        ['Ninebot', 'G3', '70/60-7.5'],
+        ['Ninebot', 'S', '70/65-6.5'],
+        ['Ninebot', 'P65D', '80/55-7 (10.5x3-7)'],
+        ['Ninebot', 'GT1, GT2', '90/55-7'],
+        ['Ninebot', 'MAX G2 G65', 'Tył: 60/70-6.9'],
+        ['NIU', 'KQI3 PRO / SPORT', '9.5x2.50-6'],
+        ['Ruptor', 'R1, R3, R6', '10x2.70-6.5'],
+        ['Siver', '10 Lite', '10x2-6.1'],
+        ['Siver', '10 Plus', '60/70-6.5'],
+        ['Techlife', 'X7, X7s', '255x80, 10x3, 80/65-6'],
+        ['Techlife', 'X8, X8s', '255x80, 10x3, 80/65-6'],
+        ['Techlife', 'Q3, Q5, Q7', '255x80, 10x3, 80/65-6'],
+        ['Techlife', 'X6', '8.5x2 (50-134)'],
+        ['Techlife', 'X9', '90/65-6.5'],
+        ['Techlife', 'X5, X5s', 'Przód: 8.5x2 (50-134) / Tył: 200x60'],
+        ['Teverun', 'Supreme', '125/60-7'],
+        ['Teverun', 'Space', '255x80, 10x3, 80/65-6'],
+        ['Teverun', 'Space Pro', '255x80, 10x3, 80/65-6'],
+        ['Teverun', 'Blade Mini', '255x80, 10x3, 80/65-6'],
+        ['Teverun', 'Blade Mini Ultra', '255x80, 10x3, 80/65-6'],
+        ['Teverun', 'Blade GT II', '90/65-6.5'],
+        ['Xiaomi', '4 Lite 2nd Gen', '10x2.125-6.5'],
+        ['Xiaomi', '6 Ultra', '12x3.0'],
+        ['Xiaomi', '4 Ultra', '250x64'],
+        ['Xiaomi', '4 PRO 2nd Gen', '60/70-6.5'],
+        ['Xiaomi', '5, 5 Pro, 5 Max', '60/70-6.5'],
+        ['Xiaomi', 'Elite', '60/70-6.5'],
+        ['Xiaomi', '4 PRO', '60/70-7'],
+        ['Xiaomi', '5 Plus', '60/90-8'],
+        ['Xiaomi', '6', '60/90-8'],
+        ['Xiaomi', 'M365, M365 Pro, Pro 2, 1S, Essential, Mi 3', '8.5x2-6.1 (50/75-6.1)'],
+        ['Yume', 'Raptor', '100/65-6.5'],
+        ['Yume', 'Hawk Pro', '10x4.5-6'],
+        ['Yume', 'Hawk', '90/55-6'],
+        ['Yume', 'X11+', '90/65-6.5'],
+        ['KuKirin', 'X1', 'Przód: 60/100-14 / Tył: 80/100-12'],
+      ];
+
+      // =========================================================================
+      // 3. STAN APLIKACJI I POMOCNIKI LOCALSTORAGE
+      // =========================================================================
+      function loadLocalPriorities() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEYS.PRIORITIES);
+          if (!raw) return null;
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) {
+            return parsed.map((b) => String(b).trim()).filter(Boolean);
+          }
+        } catch (_) {}
+        return null;
+      }
+
+      function saveLocalPriorities(brands) {
+        try {
+          localStorage.setItem(STORAGE_KEYS.PRIORITIES, JSON.stringify(brands));
+        } catch (_) {}
+      }
+
+      function loadDisablePriorities() {
+        try {
+          return localStorage.getItem(STORAGE_KEYS.DISABLE_PRIORITIES) === 'true';
+        } catch (_) {
+          return false;
+        }
+      }
+
+      function saveDisablePriorities(disabled) {
+        try {
+          localStorage.setItem(STORAGE_KEYS.DISABLE_PRIORITIES, disabled ? 'true' : 'false');
+        } catch (_) {}
+      }
+
+      const initialLocalPriorities = loadLocalPriorities();
+      const state = {
+        models: [],                                // Przetworzone obiekty modeli z arkusza
+        synonymRows: [],                           // Surowe grupy synonimów
+        sheetPriorities: [...DEFAULT_PRIORITIES],  // Domyślna kolejność z zakładki Kolejność
+        equivMap: new Map(),                       // normSize -> Set(wszystkich równoważnych normSizes)
+        equivLabels: new Map(),                    // normSize -> Array(czytelnych etykiet z arkusza synonimów)
+        autocompleteItems: [],                     // Zdeduplikowana lista podpowiedzi rozmiarów
+        allBrands: [],                             // Unikalne marki alfabetycznie
+        priorityBrands: initialLocalPriorities !== null ? initialLocalPriorities : [...DEFAULT_PRIORITIES],
+        hasLocalPriorityOverride: initialLocalPriorities !== null,
+        disablePriorities: loadDisablePriorities(),
+        groupByBrand: false,
+        currentQuery: '',
+        lastSearchKey: '',                         // Kanoniczny klucz ostatnio wyszukiwanego rozmiaru
+        currentMatches: [],                        // Aktualnie pasujące wyniki z flagą checked
+        activeDropdownIdx: -1,
+        filteredDropdown: [],
+        draggedBrandIdx: null,
+      };
+
+      // Referencje DOM
+      const els = {
+        statusBadge: document.getElementById('statusBadge'),
+        statusDot: document.getElementById('statusDot'),
+        statusText: document.getElementById('statusText'),
+        refreshBtn: document.getElementById('refreshBtn'),
+        refreshIcon: document.getElementById('refreshIcon'),
+
+        searchContainer: document.getElementById('searchContainer'),
+        searchInput: document.getElementById('sizeSearchInput'),
+        clearSearchBtn: document.getElementById('clearSearchBtn'),
+        dropdown: document.getElementById('autocompleteDropdown'),
+        synonymInfoBar: document.getElementById('synonymInfoBar'),
+        synonymInfoText: document.getElementById('synonymInfoText'),
+
+        resetPrioritiesBtn: document.getElementById('resetPrioritiesBtn'),
+        resetPrioritiesText: document.getElementById('resetPrioritiesText'),
+        disablePrioritiesCheckbox: document.getElementById('disablePrioritiesCheckbox'),
+        prioritySectionBody: document.getElementById('prioritySectionBody'),
+        priorityTilesContainer: document.getElementById('priorityTilesContainer'),
+        addBrandInput: document.getElementById('addBrandInput'),
+        availableBrandsList: document.getElementById('availableBrandsList'),
+        addBrandBtn: document.getElementById('addBrandBtn'),
+        addBrandFeedback: document.getElementById('addBrandFeedback'),
+
+        selectionCounter: document.getElementById('selectionCounter'),
+        resultsListContainer: document.getElementById('resultsListContainer'),
+
+        groupByBrandCheckbox: document.getElementById('groupByBrandCheckbox'),
+        copyHtmlBtn: document.getElementById('copyHtmlBtn'),
+        copyIcon: document.getElementById('copyIcon'),
+        copyBtnText: document.getElementById('copyBtnText'),
+        copyErrorMsg: document.getElementById('copyErrorMsg'),
+        htmlCodeOutput: document.getElementById('htmlCodeOutput'),
+        htmlPreviewBox: document.getElementById('htmlPreviewBox'),
+      };
+
+      // =========================================================================
+      // 4. FUNKCJE POMOCNICZE, ESCAPING I NORMALIZACJA ROZMIARÓW
+      // =========================================================================
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      /**
+       * Buduje stabilny klucz identyfikujący wiersz modelu niezależnie od jego pozycji w arkuszu.
+       */
+      function buildModelBaseKey(brand, model, rawSize) {
+        return [
+          String(brand || '').trim().toLowerCase(),
+          String(model || '').trim().toLowerCase(),
+          String(rawSize || '').trim().toLowerCase(),
+        ].join('|||');
+      }
+
+      /**
+       * Aktualizuje kolorowy wskaźnik i tekst statusu pobierania danych.
+       */
+      function setStatus(type, message) {
+        els.statusText.textContent = message;
+        els.statusBadge.className = 'inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border text-xs font-medium';
+        els.statusDot.className = 'w-2.5 h-2.5 rounded-full shrink-0';
+
+        if (type === 'loading') {
+          els.statusBadge.classList.add('bg-blue-50', 'border-blue-200', 'text-blue-700');
+          els.statusDot.classList.add('bg-blue-500', 'animate-pulse');
+        } else if (type === 'live') {
+          els.statusBadge.classList.add('bg-emerald-50', 'border-emerald-200', 'text-emerald-800');
+          els.statusDot.classList.add('bg-emerald-500');
+        } else if (type === 'offline') {
+          els.statusBadge.classList.add('bg-amber-50', 'border-amber-200', 'text-amber-800');
+          els.statusDot.classList.add('bg-amber-500');
+        } else {
+          els.statusBadge.classList.add('bg-slate-100', 'border-slate-200', 'text-slate-600');
+          els.statusDot.classList.add('bg-slate-400');
+        }
+      }
+
+      /**
+       * Normalizuje zapis rozmiaru opony:
+       * - małe litery, usunięcie spacji
+       * - ujednolicenie znaków mnożenia i myślników
+       * - zamiana ułamków mieszanych (np. "8 1/2" -> "8.5") bez naruszania profili (np. "80/65-6")
+       * - przecinki dziesiętne -> kropki ("10x2,5" -> "10x2.5")
+       * - usunięcie nieistotnych zer po kropce ("10x3.0-6.5" -> "10x3-6.5", "10x2.50-6.5" -> "10x2.5-6.5")
+       */
+      function normalizeSize(raw) {
+        let s = String(raw || '').trim().toLowerCase();
+        if (!s) return '';
+
+        // Ujednolicenie znaków mnożenia i dywizów
+        s = s.replace(/[×✕*∗]/g, 'x').replace(/[–—−]/g, '-');
+
+        // Zamiana ułamków mieszanych typu "8 1/2" na postać dziesiętną "8.5"
+        s = s.replace(/(\d+)\s+(\d+)\s*\/\s*(\d+)/g, (full, whole, num, den) => {
+          const denominator = Number(den);
+          if (!denominator) return full;
+          return String(Number(whole) + Number(num) / denominator);
+        });
+
+        // Zamiana przecinków dziesiętnych na kropki
+        s = s.replace(/(\d),(\d)/g, '$1.$2');
+
+        // Usunięcie wszystkich spacji
+        s = s.replace(/\s+/g, '');
+
+        // Usunięcie końcowych zer po kropce dziesiętnej (np. 3.0 -> 3, 2.50 -> 2.5)
+        s = s.replace(/(\d+)\.(\d+)/g, (_, intPart, decPart) => {
+          const trimmedDec = decPart.replace(/0+$/, '');
+          return trimmedDec ? `${intPart}.${trimmedDec}` : intPart;
+        });
+
+        return s;
+      }
+
+      /**
+       * Rozdziela rozmiary oddzielone przecinkiem bez spacji (np. "10x3,80/65-6"),
+       * zachowując przecinki dziesiętne (np. "10x2,75", "8,5x2", "10x2,75-6,5").
+       */
+      function splitByNonDecimalComma(text) {
+        const commaParts = text.split(',');
+        if (commaParts.length <= 1) return [text];
+
+        const merged = [commaParts[0]];
+        for (let i = 1; i < commaParts.length; i++) {
+          const prev = merged[merged.length - 1];
+          const next = commaParts[i];
+
+          const prevEndsDigit = /\d$/.test(prev);
+          const nextStartsDigit = /^\d/.test(next);
+
+          if (!prevEndsDigit || !nextStartsDigit) {
+            merged.push(next);
+            continue;
+          }
+
+          const prevEndsDecimal = /\d[.,]\d+$/.test(prev);
+          const prevHasSizeOp = /[x×✕*∗\/\-–—]/i.test(prev);
+          const nextHasPrimaryOp = /^\d+(?:[.,]\d+)?\s*[x×✕*∗\/]/i.test(next);
+          const nextIsEtrto = /^\d{2,3}\s*[-–—]\s*\d{3}(?:\b|$)/.test(next);
+          const bothHaveDash = /[-–—]/.test(prev) && /[-–—]/.test(next);
+
+          if (
+            prevEndsDecimal ||
+            (prevHasSizeOp && (nextHasPrimaryOp || nextIsEtrto)) ||
+            bothHaveDash
+          ) {
+            merged.push(next);
+          } else {
+            merged[merged.length - 1] = `${prev},${next}`;
+          }
+        }
+        return merged;
+      }
+
+      /**
+       * Wydobywa pojedyncze tokeny rozmiarów z fragmentu tekstu (obsługuje nawiasy i separatory).
+       */
+      function extractTokensFromSegment(segmentText) {
+        const rawTokens = [];
+        const text = String(segmentText || '').trim();
+        if (!text) return rawTokens;
+
+        // Zbierz zawartość nawiasów oraz tekst poza nawiasami
+        const parts = [];
+        const parenRegex = /\(([^)]+)\)/g;
+        let match;
+        while ((match = parenRegex.exec(text)) !== null) {
+          parts.push(match[1]);
+        }
+        const outside = text.replace(/\([^)]*\)/g, ' ');
+        parts.unshift(outside);
+
+        for (const part of parts) {
+          // Najpierw dzielimy po jawnych separatorach (przecinek ze spacją, średnik, pionowa kreska)
+          const coarseChunks = part.split(/,\s+|;|\|/);
+          for (const coarse of coarseChunks) {
+            const subChunks = splitByNonDecimalComma(coarse);
+            for (const chunk of subChunks) {
+              const cleaned = chunk.trim().replace(/^[,;/|]+|[,;/|]+$/g, '').trim();
+              if (cleaned) {
+                rawTokens.push(cleaned);
+              }
+            }
+          }
+        }
+        return rawTokens;
+      }
+
+      /**
+       * Parsuje komórkę rozmiaru z arkusza na segmenty z przypisaną osią ('Przód', 'Tył' lub null).
+       * Obsługuje m.in.: "Przód: 90/65-6.5 / Tył: 90/55-6", "Tył: 60/70-6.9", "Przód: 60/100-14 / Tył: 80/100-12".
+       */
+      function parseTireCell(rawCell) {
+        const text = String(rawCell || '').trim();
+        if (!text) return [];
+
+        const axisRegex = /(?:^|[\/|;]|\s)(prz[oó]d|ty[lł])\s*:\s*/gi;
+        const markers = [];
+        let m;
+        while ((m = axisRegex.exec(text)) !== null) {
+          const rawAxis = m[1].toLowerCase();
+          const axisLabel = rawAxis.startsWith('prz') ? 'Przód' : 'Tył';
+          markers.push({
+            axis: axisLabel,
+            matchStart: m.index,
+            contentStart: m.index + m[0].length,
+          });
+        }
+
+        const segments = [];
+        if (markers.length === 0) {
+          const rawTokens = extractTokensFromSegment(text);
+          const normSet = new Set(rawTokens.map(normalizeSize).filter(Boolean));
+          segments.push({ axis: null, rawTokens, normSet });
+        } else {
+          for (let i = 0; i < markers.length; i++) {
+            const start = markers[i].contentStart;
+            const end = i + 1 < markers.length ? markers[i + 1].matchStart : text.length;
+            const segText = text.slice(start, end).replace(/[\s\/|;]+$/g, '').trim();
+            const rawTokens = extractTokensFromSegment(segText);
+            const normSet = new Set(rawTokens.map(normalizeSize).filter(Boolean));
+            segments.push({
+              axis: markers[i].axis,
+              rawTokens,
+              normSet,
+            });
+          }
+        }
+
+        return segments;
+      }
+
+      // =========================================================================
+      // 5. BUDOWANIE MAPY SYNONIMÓW I INDEKSU AUTOUZUPEŁNIANIA
+      // =========================================================================
+      function buildEquivalenceMap(synonymRows) {
+        const adj = new Map();
+        const labelByNorm = new Map();
+
+        for (const row of synonymRows) {
+          const cleanLabels = row.map((v) => String(v || '').trim()).filter(Boolean);
+          const norms = [];
+          for (const lbl of cleanLabels) {
+            const n = normalizeSize(lbl);
+            if (!n) continue;
+            norms.push(n);
+            if (!labelByNorm.has(n)) {
+              labelByNorm.set(n, lbl);
+            }
+          }
+          if (norms.length < 2) continue;
+          for (const a of norms) {
+            if (!adj.has(a)) adj.set(a, new Set());
+            for (const b of norms) {
+              adj.get(a).add(b);
+            }
+          }
+        }
+
+        // Wyznacz spójne składowe (domknięcie przechodnie grup synonimów)
+        const equivMap = new Map();
+        const equivLabels = new Map();
+        const visited = new Set();
+
+        for (const node of adj.keys()) {
+          if (visited.has(node)) continue;
+          const comp = new Set();
+          const queue = [node];
+          visited.add(node);
+
+          while (queue.length > 0) {
+            const curr = queue.shift();
+            comp.add(curr);
+            const neighbors = adj.get(curr) || new Set();
+            for (const nxt of neighbors) {
+              if (!visited.has(nxt)) {
+                visited.add(nxt);
+                queue.push(nxt);
+              }
+            }
+          }
+
+          // Zachowaj kolejność etykiet taką jak w arkuszu synonimów
+          const orderedLabels = [];
+          const seenNorms = new Set();
+          for (const row of synonymRows) {
+            for (const cell of row) {
+              const lbl = String(cell || '').trim();
+              const n = normalizeSize(lbl);
+              if (n && comp.has(n) && !seenNorms.has(n)) {
+                seenNorms.add(n);
+                orderedLabels.push(lbl);
+              }
+            }
+          }
+
+          for (const member of comp) {
+            equivMap.set(member, comp);
+            equivLabels.set(member, orderedLabels);
+          }
+        }
+
+        state.equivMap = equivMap;
+        state.equivLabels = equivLabels;
+      }
+
+      function getEquivalenceSet(normSize) {
+        if (!normSize) return new Set();
+        const existing = state.equivMap.get(normSize);
+        return existing ? existing : new Set([normSize]);
+      }
+
+      function buildAutocompleteIndex() {
+        const groups = new Map(); // canonicalKey -> { eqSet, rawCounts: Map, synLabels: [], matchingModelIds: Set }
+
+        for (const model of state.models) {
+          for (const seg of model.parsed) {
+            for (const rawTok of seg.rawTokens) {
+              const norm = normalizeSize(rawTok);
+              if (!norm) continue;
+              const eqSet = getEquivalenceSet(norm);
+              const canonicalKey = Array.from(eqSet).sort().join('|');
+
+              if (!groups.has(canonicalKey)) {
+                groups.set(canonicalKey, {
+                  canonicalKey,
+                  eqSet,
+                  rawCounts: new Map(),
+                  synLabels: state.equivLabels.get(norm) || [],
+                  matchingModelIds: new Set(),
+                });
+              }
+
+              const grp = groups.get(canonicalKey);
+              grp.rawCounts.set(rawTok, (grp.rawCounts.get(rawTok) || 0) + 1);
+              grp.matchingModelIds.add(model.id);
+            }
+          }
+        }
+
+        const items = [];
+        for (const grp of groups.values()) {
+          if (grp.matchingModelIds.size === 0) continue;
+
+          // Wybierz najbardziej czytelne główne oznaczenie
+          let primaryLabel = '';
+          const aliases = [];
+          const seenNorms = new Set();
+
+          if (grp.synLabels.length > 0) {
+            primaryLabel = grp.synLabels[0];
+            seenNorms.add(normalizeSize(primaryLabel));
+            for (let i = 1; i < grp.synLabels.length; i++) {
+              const n = normalizeSize(grp.synLabels[i]);
+              if (n && !seenNorms.has(n)) {
+                seenNorms.add(n);
+                aliases.push(grp.synLabels[i]);
+              }
+            }
+          }
+
+          // Dobierz pozostałe warianty z tabeli głównej (posortowane po częstości)
+          const sortedRaw = Array.from(grp.rawCounts.entries()).sort((a, b) => b[1] - a[1]);
+          for (const [rawLbl] of sortedRaw) {
+            const n = normalizeSize(rawLbl);
+            if (!primaryLabel) {
+              primaryLabel = rawLbl;
+              seenNorms.add(n);
+            } else if (n && !seenNorms.has(n)) {
+              seenNorms.add(n);
+              aliases.push(rawLbl);
+            }
+          }
+
+          // Tekst pomocniczy do filtrowania dropdownu
+          const searchTokens = new Set([
+            primaryLabel.toLowerCase(),
+            normalizeSize(primaryLabel),
+            ...aliases.map((a) => a.toLowerCase()),
+            ...aliases.map(normalizeSize),
+            ...Array.from(grp.eqSet),
+          ]);
+
+          items.push({
+            canonicalKey: grp.canonicalKey,
+            primaryLabel,
+            aliases,
+            count: grp.matchingModelIds.size,
+            searchHaystack: Array.from(searchTokens).join(' '),
+          });
+        }
+        items.sort((a, b) => {
+          if (b.count !== a.count) return b.count - a.count;
+          return a.primaryLabel.localeCompare(b.primaryLabel, 'pl', { numeric: true, sensitivity: 'base' });
+        });
+
+        state.autocompleteItems = items;
+      }
+
+      // =========================================================================
+      // 6. POBIERANIE DANYCH Z GOOGLE SHEETS (JSONP -> FETCH CSV -> CACHE/FALLBACK)
+      // =========================================================================
+      let jsonpSeq = 0;
+
+      /**
+       * Bezpiecznie odczytuje wartość komórki gviz niezależnie od typu (tekst, liczba, 0, sformatowany ciąg).
+       */
+      function extractGvizCellValue(cell) {
+        if (!cell) return '';
+        if (cell.f !== undefined && cell.f !== null && String(cell.f).trim() !== '') {
+          return String(cell.f).trim();
+        }
+        if (cell.v !== undefined && cell.v !== null) {
+          return String(cell.v).trim();
+        }
+        return '';
+      }
+
+      function isMainSheetHeaders(row) {
+        if (!Array.isArray(row) || row.length < 3) return false;
+        const h0 = String(row[0] || '').trim().toLowerCase();
+        const h1 = String(row[1] || '').trim().toLowerCase();
+        const h2 = String(row[2] || '').trim().toLowerCase();
+        return h0 === 'marka' && h1 === 'model' && h2.includes('rozmiar');
+      }
+
+      function isSynonymsSheetHeaders(row) {
+        if (!Array.isArray(row) || row.length < 2) return false;
+        const normalized = row.map((c) => String(c || '').trim().toLowerCase());
+        return (
+          normalized[0].includes('rozmiar') &&
+          !normalized[0].includes('marka') &&
+          normalized.slice(1).some((h) => h.includes('alternatyw'))
+        );
+      }
+
+      /**
+       * Weryfikuje nagłówki pobranej zakładki, aby wykryć cichy fallback gviz do 1. zakładki przy błędnej nazwie.
+       */
+      function validateSheetData(sheetType, payload) {
+        const headers = (payload && payload.headers) || [];
+        const rows = (payload && payload.rows) || [];
+        const firstRow = rows.length > 0 ? rows[0] : [];
+
+        if (sheetType === 'main') {
+          if (!isMainSheetHeaders(headers) && !isMainSheetHeaders(firstRow)) {
+            throw new Error(`Nieprawidłowe nagłówki dla zakładki „${SHEET_MAIN}” (otrzymano: ${headers.join(', ') || 'brak'}).`);
+          }
+          return;
+        }
+
+        if (sheetType === 'synonyms') {
+          if (
+            isMainSheetHeaders(headers) ||
+            isMainSheetHeaders(firstRow) ||
+            (!isSynonymsSheetHeaders(headers) && !isSynonymsSheetHeaders(firstRow))
+          ) {
+            throw new Error(`Nieprawidłowe nagłówki dla zakładki „${SHEET_SYNONYMS}” (możliwy powrót do pierwszej zakładki).`);
+          }
+          return;
+        }
+
+        if (sheetType === 'order') {
+          if (
+            isMainSheetHeaders(headers) ||
+            isMainSheetHeaders(firstRow) ||
+            isSynonymsSheetHeaders(headers) ||
+            isSynonymsSheetHeaders(firstRow)
+          ) {
+            throw new Error(`Nieprawidłowa struktura zakładki „${SHEET_ORDER}” (otrzymano dane z innej zakładki).`);
+          }
+        }
+      }
+
+      function fetchSheetJSONP(sheetName, headersCount = 1, sheetType = '') {
+        return new Promise((resolve, reject) => {
+          const cbName = '__gvizCb_' + Date.now() + '_' + (++jsonpSeq) + '_' + Math.floor(Math.random() * 1e6);
+          const url = `https://docs.google.com/spreadsheets/d/${SPREADSHEET_ID}/gviz/tq?sheet=${encodeURIComponent(sheetName)}&headers=${headersCount}&tqx=responseHandler:${cbName}&_=${Date.now()}`;
+          const script = document.createElement('script');
+          let settled = false;
+
+          const cleanup = () => {
+            if (script.parentNode) script.parentNode.removeChild(script);
+            try { delete window[cbName]; } catch (_) { window[cbName] = undefined; }
+          };
+
+          const timer = setTimeout(() => {
+            if (settled) return;
+            settled = true;
+            cleanup();
+            reject(new Error(`Timeout JSONP dla zakładki: ${sheetName}`));
+          }, JSONP_TIMEOUT_MS);
+
+          window[cbName] = (response) => {
+            if (settled) return;
+            settled = true;
+            clearTimeout(timer);
+            cleanup();
+
+            if (!response || response.status === 'error' || !response.table) {
+              reject(new Error(`Błąd odpowiedzi Google Sheets dla zakładki: ${sheetName}`));
+              return;
+            }
+
+            const colLabels = (response.table.cols || []).map((col) =>
+              String((col && col.label) || '').trim()
+            );
+
+            let rows = (response.table.rows || []).map((r) =>
+              ((r && r.c) || []).map(extractGvizCellValue)
+            );
+
+            let detectedHeaders = colLabels;
+            if (headersCount === 1 && detectedHeaders.every((h) => !h) && rows.length > 0) {
+              detectedHeaders = rows[0];
+              rows = rows.slice(1);
+            }
+
+            try {
+              validateSheetData(sheetType, { headers: detectedHeaders, rows });
+            } catch (validationErr) {
+              reject(validationErr);
+              return;
+            }
+
+            // Zabezpieczenie dla headers=0: gviz potrafi umieścić pierwszy wiersz w cols[0].label
+            if (headersCount === 0 && colLabels[0]) {
+              const firstLabel = colLabels[0];
+              const lowerLabel = firstLabel.toLowerCase();
+              const isGenericHeader = !firstLabel || lowerLabel === 'a' || lowerLabel === 'marka' || lowerLabel === 'kolejność' || lowerLabel === 'kolejnosc';
+              if (!isGenericHeader) {
+                const alreadyFirst = rows.length > 0 && String(rows[0][0] || '').trim().toLowerCase() === lowerLabel;
+                if (!alreadyFirst) {
+                  rows.unshift([firstLabel]);
+                }
+              }
+            }
+
+            resolve({ headers: detectedHeaders, rows });
+          };
+
+          script.onerror = () => {
+            if (settled) return;
+            settled = true;
+            clearTimeout(timer);
+            cleanup();
+            reject(new Error(`Błąd sieci JSONP dla zakładki: ${sheetName}`));
+          };
+
+          script.src = url;
+          document.head.appendChild(script);
+        });
+      }
+
+      /**
+       * Parser CSV zgodny z RFC-4180 (obsługuje przecinki w cudzysłowach i podwójne cudzysłowy).
+       */
+      function parseCSV(text) {
+        const rows = [];
+        let row = [];
+        let field = '';
+        let inQuotes = false;
+
+        for (let i = 0; i < text.length; i++) {
+          const ch = text[i];
+          if (inQuotes) {
+            if (ch === '"') {
+              if (text[i + 1] === '"') {
+                field += '"';
+                i++;
+              } else {
+                inQuotes = false;
+              }
+            } else {
+              field += ch;
+            }
+          } else {
+            if (ch === '"') {
+              inQuotes = true;
+            } else if (ch === ',') {
+              row.push(field);
+              field = '';
+            } else if (ch === '\r') {
+              if (text[i + 1] === '\n') i++;
+              row.push(field);
+              rows.push(row);
+              row = [];
+              field = '';
+            } else if (ch === '\n') {
+              row.push(field);
+              rows.push(row);
+              row = [];
+              field = '';
+            } else {
+              field += ch;
+            }
+          }
+        }
+        if (field.length > 0 || row.length > 0) {
+          row.push(field);
+          rows.push(row);
+        }
+        return rows;
+      }
+
+      async function fetchSheetCSV(sheetName, headersCount = 1, sheetType = '') {
+        const url = `https://docs.google.com/spreadsheets/d/${SPREADSHEET_ID}/gviz/tq?tqx=out:csv&headers=${headersCount}&sheet=${encodeURIComponent(sheetName)}&_=${Date.now()}`;
+        const resp = await fetch(url, { cache: 'no-store' });
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+        const text = await resp.text();
+        const parsed = parseCSV(text);
+
+        const detectedHeaders = parsed.length > 0 ? parsed[0] : [];
+        const rows = headersCount === 1 ? parsed.slice(1) : parsed;
+
+        validateSheetData(sheetType, { headers: detectedHeaders, rows });
+        return { headers: detectedHeaders, rows };
+      }
+
+      async function loadSheetWithFallback(sheetName, headersCount = 1, sheetType = '') {
+        try {
+          return await fetchSheetJSONP(sheetName, headersCount, sheetType);
+        } catch (errJsonp) {
+          return await fetchSheetCSV(sheetName, headersCount, sheetType);
+        }
+      }
+
+      function cleanMainRows(rows) {
+        const models = [];
+        const skippedRows = [];
+        for (let i = 0; i < rows.length; i++) {
+          const r = rows[i] || [];
+          const marka = String(r[0] ?? '').trim();
+          const model = String(r[1] ?? '').trim();
+          const size = String(r[2] ?? '').trim();
+          if (!marka && !model && !size) continue;
+          // Pomiń wiersz nagłówkowy, jeśli wystąpił
+          if (i === 0 && marka.toLowerCase() === 'marka' && model.toLowerCase() === 'model') continue;
+          if (!marka || !model || !size) {
+            skippedRows.push({ rowIndex: i + 2, marka, model, size });
+            continue;
+          }
+          models.push([marka, model, size]);
+        }
+        return { models, skippedCount: skippedRows.length, skippedRows };
+      }
+
+      function cleanSynonymRows(rows) {
+        const result = [];
+        for (let i = 0; i < rows.length; i++) {
+          const r = (rows[i] || []).map((c) => String(c ?? '').trim()).filter(Boolean);
+          if (r.length < 2) continue;
+          // Pomiń wiersz nagłówkowy, jeśli wystąpił
+          if (i === 0 && r[0].toLowerCase().includes('rozmiar') && r[0].toLowerCase().includes('podstaw')) continue;
+          result.push(r);
+        }
+        return result;
+      }
+
+      function cleanOrderRows(rows) {
+        const result = [];
+        const seen = new Set();
+        for (let i = 0; i < rows.length; i++) {
+          const r = rows[i] || [];
+          const brand = String(r[0] ?? '').trim();
+          if (!brand) continue;
+          const lower = brand.toLowerCase();
+          if (i === 0 && (lower === 'marka' || lower === 'kolejność' || lower === 'kolejnosc')) continue;
+          if (seen.has(lower)) continue;
+          seen.add(lower);
+          result.push(brand);
+        }
+        return result;
+      }
+
+      function formatSkippedCount(n) {
+        if (n === 1) return '1 niekompletny wiersz';
+        const mod10 = n % 10;
+        const mod100 = n % 100;
+        if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return `${n} niekompletne wiersze`;
+        return `${n} niekompletnych wierszy`;
+      }
+
+      function formatModelCount(n) {
+        if (n === 1) return '1 model';
+        const mod10 = n % 10;
+        const mod100 = n % 100;
+        if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return `${n} modele`;
+        return `${n} modeli`;
+      }
+
+      function formatSavedAt(isoString) {
+        if (!isoString) return '';
+        const d = new Date(isoString);
+        if (Number.isNaN(d.getTime())) return '';
+        return d.toLocaleString('pl-PL', {
+          day: '2-digit',
+          month: '2-digit',
+          year: 'numeric',
+          hour: '2-digit',
+          minute: '2-digit',
+        });
+      }
+
+      function hydrateData(rawModels, rawSynonyms, rawOrder) {
+        state.synonymRows = rawSynonyms;
+        buildEquivalenceMap(rawSynonyms);
+
+        if (Array.isArray(rawOrder) && rawOrder.length > 0) {
+          state.sheetPriorities = [...rawOrder];
+          if (!state.hasLocalPriorityOverride) {
+            state.priorityBrands = [...rawOrder];
+          }
+        }
+
+        const keyOccurrences = new Map();
+        state.models = rawModels.map((row) => {
+          const baseKey = buildModelBaseKey(row[0], row[1], row[2]);
+          const count = keyOccurrences.get(baseKey) || 0;
+          keyOccurrences.set(baseKey, count + 1);
+          const stableId = count === 0 ? baseKey : `${baseKey}|||#${count}`;
+
+          return {
+            id: stableId,
+            brand: row[0],
+            model: row[1],
+            rawSize: row[2],
+            parsed: parseTireCell(row[2]),
+          };
+        });
+
+        // Zbierz unikalne marki posortowane alfabetycznie
+        const brandMap = new Map();
+        for (const m of state.models) {
+          const key = m.brand.toLowerCase();
+          if (!brandMap.has(key)) brandMap.set(key, m.brand);
+        }
+        state.allBrands = Array.from(brandMap.values()).sort((a, b) =>
+          a.localeCompare(b, 'pl', { sensitivity: 'base', numeric: true })
+        );
+
+        buildAutocompleteIndex();
+        renderAvailableBrandsDatalist();
+        renderPriorityTiles();
+
+        // Jeśli użytkownik miał już wpisany rozmiar, przelicz wyniki z zachowaniem odznaczeń
+        if (state.currentQuery.trim()) {
+          runSearch(state.currentQuery, true);
+        }
+      }
+
+      async function loadAllData() {
+        els.refreshIcon.classList.add('animate-spin');
+        els.refreshBtn.disabled = true;
+        setStatus('loading', 'Pobieranie danych z Google Sheets...');
+
+        try {
+          let orderLoadedValid = true;
+          const [mainPayload, synPayload, orderPayload] = await Promise.all([
+            loadSheetWithFallback(SHEET_MAIN, 1, 'main'),
+            loadSheetWithFallback(SHEET_SYNONYMS, 1, 'synonyms'),
+            loadSheetWithFallback(SHEET_ORDER, 0, 'order').catch((orderErr) => {
+              orderLoadedValid = false;
+              console.warn(`Nie udało się zweryfikować/pobrać zakładki „${SHEET_ORDER}”:`, orderErr);
+              return null;
+            }),
+          ]);
+
+          const { models, skippedCount, skippedRows } = cleanMainRows(mainPayload.rows);
+          const synonyms = cleanSynonymRows(synPayload.rows);
+          const freshOrder = orderPayload ? cleanOrderRows(orderPayload.rows) : [];
+
+          if (models.length === 0) throw new Error('Pusta tabela modeli');
+
+          if (skippedCount > 0) {
+            console.warn('Pominięto niekompletne wiersze z arkusza (sprawdź typy komórek w Google Sheets):', skippedRows);
+          }
+
+          // Jeśli zakładka Kolejność była niedostępna/błędna, nie nadpisuj jej błędnymi danymi w cache
+          let cachedOrder = null;
+          try {
+            const prevCachedRaw = localStorage.getItem(STORAGE_KEYS.CACHE_DATA);
+            if (prevCachedRaw) {
+              const prevCached = JSON.parse(prevCachedRaw);
+              if (Array.isArray(prevCached.order) && prevCached.order.length > 0) {
+                cachedOrder = prevCached.order;
+              }
+            }
+          } catch (_) {}
+
+          const effectiveOrder =
+            orderLoadedValid && freshOrder.length > 0
+              ? freshOrder
+              : cachedOrder || [...DEFAULT_PRIORITIES];
+
+          // Zapisz do localStorage wyłącznie zweryfikowane dane
+          try {
+            const cachePayload = {
+              models,
+              synonyms,
+              savedAt: new Date().toISOString(),
+            };
+            if (orderLoadedValid && freshOrder.length > 0) {
+              cachePayload.order = freshOrder;
+            } else if (cachedOrder) {
+              cachePayload.order = cachedOrder;
+            }
+            localStorage.setItem(STORAGE_KEYS.CACHE_DATA, JSON.stringify(cachePayload));
+          } catch (_) {}
+
+          hydrateData(models, synonyms, effectiveOrder);
+
+          const now = new Date();
+          const timeStr = now.toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' });
+          const skippedPart = skippedCount > 0 ? `, pominięto ${formatSkippedCount(skippedCount)}` : '';
+          setStatus('live', `Na żywo z Google Sheets (${models.length} modeli, ${synonyms.length} grup synonimów${skippedPart}) • ${timeStr}`);
+        } catch (err) {
+          console.warn('Nie udało się pobrać danych z Google Sheets. Uruchamianie trybu offline:', err);
+
+          // Próba użycia cache z localStorage, w przeciwnym razie wbudowany snapshot
+          let usedModels = FALLBACK_MODELS;
+          let usedSynonyms = FALLBACK_SYNONYMS;
+          let usedOrder = [...DEFAULT_PRIORITIES];
+          let label = `Tryb offline / kopia zapasowa (${FALLBACK_MODELS.length} modeli)`;
+
+          try {
+            const cachedRaw = localStorage.getItem(STORAGE_KEYS.CACHE_DATA);
+            if (cachedRaw) {
+              const cached = JSON.parse(cachedRaw);
+              if (Array.isArray(cached.models) && cached.models.length > 0) {
+                usedModels = cached.models;
+                usedSynonyms = Array.isArray(cached.synonyms) ? cached.synonyms : FALLBACK_SYNONYMS;
+                usedOrder = Array.isArray(cached.order) && cached.order.length > 0 ? cached.order : [...DEFAULT_PRIORITIES];
+                const savedAtFormatted = formatSavedAt(cached.savedAt);
+                const datePart = savedAtFormatted ? ` • zapis: ${savedAtFormatted}` : '';
+                label = `Tryb offline / pamięć podręczna (${usedModels.length} modeli${datePart})`;
+              }
+            }
+          } catch (_) {}
+
+          hydrateData(usedModels, usedSynonyms, usedOrder);
+          setStatus('offline', label);
+        } finally {
+          els.refreshIcon.classList.remove('animate-spin');
+          els.refreshBtn.disabled = false;
+        }
+      }
+
+      // =========================================================================
+      // 7. DOPASOWYWANIE MODELI I SORTOWANIE Z PRIORYTETAMI
+      // =========================================================================
+      function matchModelsForQuery(query) {
+        const normQuery = normalizeSize(query);
+        if (!normQuery) return { matches: [], equivLabels: [] };
+
+        const targetSet = getEquivalenceSet(normQuery);
+        const equivLabels = state.equivLabels.get(normQuery) || [];
+        const matches = [];
+
+        for (const item of state.models) {
+          const matchedAxes = new Set();
+          let matchedGeneral = false;
+
+          for (const seg of item.parsed) {
+            let segMatched = false;
+            for (const tokNorm of seg.normSet) {
+              if (targetSet.has(tokNorm)) {
+                segMatched = true;
+                break;
+              }
+            }
+            if (segMatched) {
+              if (seg.axis) {
+                matchedAxes.add(seg.axis);
+              } else {
+                matchedGeneral = true;
+              }
+            }
+          }
+
+          if (matchedGeneral || matchedAxes.size > 0) {
+            let axisLabel = null;
+            if (!matchedGeneral && matchedAxes.size === 1) {
+              axisLabel = Array.from(matchedAxes)[0];
+            }
+            matches.push({
+              id: item.id,
+              brand: item.brand,
+              model: item.model,
+              rawSize: item.rawSize,
+              axisLabel,
+              checked: true,
+            });
+          }
+        }
+
+        return { matches, equivLabels };
+      }
+
+      function getBrandPriorityRank(brand) {
+        if (state.disablePriorities) return Infinity;
+        const lower = brand.toLowerCase();
+        const idx = state.priorityBrands.findIndex((b) => b.toLowerCase() === lower);
+        return idx === -1 ? Infinity : idx;
+      }
+
+      function sortMatches(matches) {
+        return [...matches].sort((a, b) => {
+          const rankA = getBrandPriorityRank(a.brand);
+          const rankB = getBrandPriorityRank(b.brand);
+          if (rankA !== rankB) return rankA - rankB;
+
+          const brandCmp = a.brand.localeCompare(b.brand, 'pl', { sensitivity: 'base', numeric: true });
+          if (brandCmp !== 0) return brandCmp;
+
+          return a.model.localeCompare(b.model, 'pl', { sensitivity: 'base', numeric: true });
+        });
+      }
+
+      function getCanonicalQueryKey(query) {
+        const norm = normalizeSize(query);
+        if (!norm) return '';
+        const eqSet = getEquivalenceSet(norm);
+        return Array.from(eqSet).sort().join('|');
+      }
+
+      function runSearch(query, forcePreserveChecks = false) {
+        state.currentQuery = query;
+        const trimmed = query.trim();
+
+        els.clearSearchBtn.classList.toggle('hidden', !trimmed);
+
+        if (!trimmed) {
+          state.lastSearchKey = '';
+          state.currentMatches = [];
+          els.synonymInfoBar.classList.add('hidden');
+          renderResultsList();
+          renderHtmlOutput();
+          return;
+        }
+
+        const canonicalKey = getCanonicalQueryKey(trimmed);
+        const isSameSize = canonicalKey !== '' && canonicalKey === state.lastSearchKey;
+        const preserveChecks = forcePreserveChecks || isSameSize;
+        state.lastSearchKey = canonicalKey;
+
+        // Zachowaj stan odznaczeń przy odświeżaniu lub ponownym wyborze tego samego rozmiaru
+        const prevUnchecked = new Set();
+        if (preserveChecks) {
+          state.currentMatches.forEach((m) => {
+            if (!m.checked) prevUnchecked.add(m.id);
+          });
+        }
+
+        const { matches, equivLabels } = matchModelsForQuery(trimmed);
+
+        if (preserveChecks) {
+          matches.forEach((m) => {
+            if (prevUnchecked.has(m.id)) m.checked = false;
+          });
+        }
+
+        state.currentMatches = sortMatches(matches);
+
+        // Pasek informacji o równoważnych zapisach
+        if (equivLabels.length > 1) {
+          els.synonymInfoText.textContent = equivLabels.join('  =  ');
+          els.synonymInfoBar.classList.remove('hidden');
+        } else {
+          els.synonymInfoBar.classList.add('hidden');
+        }
+
+        renderResultsList();
+        renderHtmlOutput();
+      }
+
+      function resortAndRenderCurrentMatches() {
+        if (state.currentMatches.length === 0) return;
+        state.currentMatches = sortMatches(state.currentMatches);
+        renderResultsList();
+        renderHtmlOutput();
+      }
+
+      // =========================================================================
+      // 8. AUTOUZUPEŁNIANIE ROZMIARÓW (DROPDOWN)
+      // =========================================================================
+      function renderDropdown(query) {
+        const q = String(query || '').trim().toLowerCase();
+        const qNorm = normalizeSize(q);
+
+        const filtered = state.autocompleteItems.filter((item) => {
+          if (!q) return true;
+          return item.searchHaystack.includes(q) || (qNorm && item.searchHaystack.includes(qNorm));
+        });
+
+        state.filteredDropdown = filtered;
+        state.activeDropdownIdx = -1;
+
+        if (filtered.length === 0) {
+          els.dropdown.innerHTML = `
+            <div class="px-4 py-3 text-xs text-slate-500">
+              Brak podpowiedzi dla „<span class="font-semibold text-slate-700">${escapeHtml(query)}</span>”.
+            </div>
+          `;
+          els.dropdown.classList.remove('hidden');
+          return;
+        }
+
+        els.dropdown.innerHTML = filtered
+          .map((item, idx) => {
+            const aliasHtml = item.aliases.length > 0
+              ? `<span class="text-xs text-slate-500 font-mono truncate">${escapeHtml(item.aliases.join(', '))}</span>`
+              : '';
+            const countLabel = formatModelCount(item.count);
+            return `
+              <button
+                type="button"
+                data-idx="${idx}"
+                role="option"
+                class="w-full text-left px-4 py-2.5 hover:bg-blue-50/80 focus:bg-blue-50 flex items-center justify-between gap-3 transition cursor-pointer"
+              >
+                <div class="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5 min-w-0">
+                  <span class="font-mono font-semibold text-sm text-slate-900">${escapeHtml(item.primaryLabel)}</span>
+                  ${aliasHtml}
+                </div>
+                <span class="shrink-0 text-xs font-medium px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">${escapeHtml(countLabel)}</span>
+              </button>
+            `;
+          })
+          .join('');
+
+        els.dropdown.classList.remove('hidden');
+      }
+
+      function highlightDropdownItem() {
+        const buttons = els.dropdown.querySelectorAll('button[data-idx]');
+        buttons.forEach((btn, idx) => {
+          if (idx === state.activeDropdownIdx) {
+            btn.classList.add('bg-blue-50');
+            btn.scrollIntoView({ block: 'nearest' });
+          } else {
+            btn.classList.remove('bg-blue-50');
+          }
+        });
+      }
+
+      function hideDropdown() {
+        els.dropdown.classList.add('hidden');
+        state.activeDropdownIdx = -1;
+      }
+
+      // =========================================================================
+      // 9. ZARZĄDZANIE KAFELKAMI PRIORYTETÓW MAREK (DRAG & DROP)
+      // =========================================================================
+      function renderAvailableBrandsDatalist() {
+        const prioritySet = new Set(state.priorityBrands.map((b) => b.toLowerCase()));
+        const availableBrands = state.allBrands.filter((b) => !prioritySet.has(b.toLowerCase()));
+        els.availableBrandsList.innerHTML = availableBrands
+          .map((b) => `<option value="${escapeHtml(b)}"></option>`)
+          .join('');
+      }
+
+      function syncPrioritySectionState() {
+        els.disablePrioritiesCheckbox.checked = state.disablePriorities;
+        if (state.disablePriorities) {
+          els.prioritySectionBody.classList.add('opacity-45', 'pointer-events-none');
+        } else {
+          els.prioritySectionBody.classList.remove('opacity-45', 'pointer-events-none');
+        }
+      }
+
+      function renderPriorityTiles() {
+        syncPrioritySectionState();
+        renderAvailableBrandsDatalist();
+
+        if (state.priorityBrands.length === 0) {
+          els.priorityTilesContainer.innerHTML =
+            '<span class="text-xs text-slate-400 px-2 py-1">Brak marek priorytetowych — dodaj markę poniżej lub przywróć domyślną kolejność z arkusza.</span>';
+          return;
+        }
+
+        els.priorityTilesContainer.innerHTML = state.priorityBrands
+          .map(
+            (brand, idx) => `
+              <div
+                draggable="true"
+                data-brand-idx="${idx}"
+                class="group inline-flex items-center gap-1.5 pl-2.5 pr-1.5 py-1.5 rounded-xl bg-white border border-slate-300 hover:border-blue-400 shadow-xs text-xs sm:text-sm font-semibold text-slate-800 cursor-grab active:cursor-grabbing select-none transition"
+                title="Przeciągnij, aby zmienić kolejność"
+              >
+                <svg class="w-3.5 h-3.5 text-slate-400 group-hover:text-blue-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M8 9h8M8 15h8" />
+                </svg>
+                <span class="inline-flex items-center justify-center w-4 h-4 rounded-full bg-blue-50 text-blue-700 text-[11px] font-bold">${idx + 1}</span>
+                <span>${escapeHtml(brand)}</span>
+                <button
+                  type="button"
+                  data-remove-idx="${idx}"
+                  aria-label="Usuń markę ${escapeHtml(brand)} z priorytetów"
+                  class="ml-0.5 p-1 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition cursor-pointer"
+                >
+                  <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                  </svg>
+                </button>
+              </div>
+            `
+          )
+          .join('');
+      }
+
+      let feedbackTimer = null;
+      function showAddBrandFeedback(msg) {
+        els.addBrandFeedback.textContent = msg;
+        els.addBrandFeedback.classList.remove('hidden');
+        if (feedbackTimer) clearTimeout(feedbackTimer);
+        feedbackTimer = setTimeout(() => {
+          els.addBrandFeedback.classList.add('hidden');
+        }, 3000);
+      }
+
+      function addPriorityBrand() {
+        const raw = els.addBrandInput.value.trim();
+        if (!raw) {
+          showAddBrandFeedback('Wpisz nazwę marki.');
+          return;
+        }
+
+        // Dopasuj oryginalną wielkość liter z arkusza, jeśli istnieje
+        const matchedBrand = state.allBrands.find((b) => b.toLowerCase() === raw.toLowerCase()) || raw;
+        const alreadyExists = state.priorityBrands.some((b) => b.toLowerCase() === matchedBrand.toLowerCase());
+        if (alreadyExists) {
+          showAddBrandFeedback(`Marka „${matchedBrand}” jest już na liście priorytetów.`);
+          return;
+        }
+
+        state.priorityBrands.push(matchedBrand);
+        state.hasLocalPriorityOverride = true;
+        saveLocalPriorities(state.priorityBrands);
+        els.addBrandInput.value = '';
+        els.addBrandFeedback.classList.add('hidden');
+
+        renderPriorityTiles();
+        resortAndRenderCurrentMatches();
+      }
+
+      let resetFeedbackTimer = null;
+      async function resetPrioritiesFromSheet() {
+        els.resetPrioritiesBtn.disabled = true;
+        els.resetPrioritiesText.textContent = 'Pobieranie...';
+
+        try {
+          const orderPayload = await loadSheetWithFallback(SHEET_ORDER, 0, 'order');
+          const freshOrder = cleanOrderRows(orderPayload.rows);
+          if (freshOrder.length > 0) {
+            state.sheetPriorities = freshOrder;
+          }
+        } catch (err) {
+          console.warn(`Nie udało się pobrać zakładki „${SHEET_ORDER}” z Google Sheets:`, err);
+          // Jeśli offline, użyj ostatnio znanej kolejności z arkusza / fallback
+        }
+
+        try {
+          localStorage.removeItem(STORAGE_KEYS.PRIORITIES);
+        } catch (_) {}
+
+        state.hasLocalPriorityOverride = false;
+        state.priorityBrands = [...state.sheetPriorities];
+
+        renderPriorityTiles();
+        resortAndRenderCurrentMatches();
+
+        els.resetPrioritiesText.textContent = 'Przywrócono!';
+        els.resetPrioritiesBtn.disabled = false;
+
+        if (resetFeedbackTimer) clearTimeout(resetFeedbackTimer);
+        resetFeedbackTimer = setTimeout(() => {
+          els.resetPrioritiesText.textContent = 'Przywróć z arkusza';
+        }, 2000);
+      }
+
+      // =========================================================================
+      // 10. RENDEROWANIE LISTY MODELI, KODU HTML I PODGLĄDU
+      // =========================================================================
+      function renderResultsList() {
+        const trimmed = state.currentQuery.trim();
+        const total = state.currentMatches.length;
+
+        if (!trimmed) {
+          els.selectionCounter.textContent = 'Wpisz rozmiar opony, aby wyświetlić modele';
+          els.resultsListContainer.innerHTML = `
+            <div class="p-8 text-center text-slate-400">
+              <svg class="w-10 h-10 mx-auto mb-2.5 text-slate-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
+              </svg>
+              <p class="text-sm font-medium text-slate-600">Brak wybranego rozmiaru</p>
+              <p class="text-xs text-slate-400 mt-1">Wpisz rozmiar w polu powyżej lub wybierz go z listy podpowiedzi.</p>
+            </div>
+          `;
+          return;
+        }
+
+        if (total === 0) {
+          els.selectionCounter.textContent = 'Nie znaleziono pasujących modeli (0)';
+          els.resultsListContainer.innerHTML = `
+            <div class="p-8 text-center text-slate-400">
+              <svg class="w-10 h-10 mx-auto mb-2.5 text-slate-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
+              </svg>
+              <p class="text-sm font-medium text-slate-700">Brak modeli dla rozmiaru „${escapeHtml(trimmed)}”</p>
+              <p class="text-xs text-slate-400 mt-1">Sprawdź zapis rozmiaru lub wybierz dostępny rozmiar z listy podpowiedzi.</p>
+            </div>
+          `;
+          return;
+        }
+
+        const checkedCount = state.currentMatches.filter((m) => m.checked).length;
+        els.selectionCounter.textContent = `Zaznaczono ${checkedCount} z ${total} pasujących modeli`;
+
+        els.resultsListContainer.innerHTML = state.currentMatches
+          .map((m, idx) => {
+            const isPriority = !state.disablePriorities && getBrandPriorityRank(m.brand) !== Infinity;
+            const axisBadge = m.axisLabel
+              ? `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-amber-100 text-amber-800 border border-amber-200">${escapeHtml(m.axisLabel)}</span>`
+              : '';
+            const priorityBadge = isPriority
+              ? `<span class="inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-semibold bg-blue-50 text-blue-700 border border-blue-200/80">Priorytet</span>`
+              : '';
+
+            return `
+              <label class="flex items-start gap-3 px-4 sm:px-5 py-3 hover:bg-slate-50/90 transition cursor-pointer select-none ${m.checked ? '' : 'opacity-55 bg-slate-50/40'}">
+                <input
+                  type="checkbox"
+                  data-match-idx="${idx}"
+                  ${m.checked ? 'checked' : ''}
+                  class="mt-0.5 w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer shrink-0"
+                />
+                <div class="min-w-0 flex-1">
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <span class="text-sm font-semibold text-slate-900">${escapeHtml(m.brand)}</span>
+                    <span class="text-sm text-slate-700">${escapeHtml(m.model)}</span>
+                    ${axisBadge}
+                    ${priorityBadge}
+                  </div>
+                  <div class="text-xs font-mono text-slate-400 mt-0.5 truncate" title="${escapeHtml(m.rawSize)}">
+                    ${escapeHtml(m.rawSize)}
+                  </div>
+                </div>
+              </label>
+            `;
+          })
+          .join('');
+      }
+
+      function generateHtmlString() {
+        const checkedMatches = state.currentMatches.filter((m) => m.checked);
+        if (checkedMatches.length === 0) return '';
+
+        let listItems = [];
+
+        if (!state.groupByBrand) {
+          listItems = checkedMatches.map((m) => {
+            const suffix = m.axisLabel ? ` (${m.axisLabel})` : '';
+            return `  <li>${escapeHtml(m.brand)} ${escapeHtml(m.model)}${escapeHtml(suffix)}</li>`;
+          });
+        } else {
+          // Grupowanie po marce z zachowaniem aktualnej kolejności marek
+          const grouped = new Map();
+          for (const m of checkedMatches) {
+            const key = m.brand.toLowerCase();
+            if (!grouped.has(key)) {
+              grouped.set(key, { brand: m.brand, items: [] });
+            }
+            grouped.get(key).items.push(m);
+          }
+
+          for (const group of grouped.values()) {
+            const modelsList = group.items
+              .map((m) => (m.axisLabel ? `${m.model} (${m.axisLabel})` : m.model))
+              .join(', ');
+            listItems.push(`  <li><b>${escapeHtml(group.brand)}:</b> ${escapeHtml(modelsList)}</li>`);
+          }
+        }
+
+        return `<p><b>Pasuje do hulajnogi:</b></p>\n<ul>\n${listItems.join('\n')}\n</ul>`;
+      }
+
+      function renderHtmlOutput() {
+        const htmlCode = generateHtmlString();
+        els.copyErrorMsg.classList.add('hidden');
+
+        if (!htmlCode) {
+          els.copyHtmlBtn.disabled = true;
+          els.htmlCodeOutput.innerHTML = '<span class="text-slate-500">&lt;!-- Tutaj pojawi się wygenerowany kod HTML --&gt;</span>';
+          els.htmlPreviewBox.innerHTML = '<p class="text-xs text-slate-400 italic">Podgląd listy pojawi się po wybraniu rozmiaru i zaznaczeniu co najmniej jednego modelu.</p>';
+          return;
+        }
+
+        els.copyHtmlBtn.disabled = false;
+        els.htmlCodeOutput.textContent = htmlCode;
+        els.htmlPreviewBox.innerHTML = htmlCode;
+      }
+
+      // =========================================================================
+      // 11. KOPIOWANIE DO SCHOWKA (EXECCOMMAND + FALLBACK CLIPBOARD API)
+      // =========================================================================
+      let copyResetTimer = null;
+
+      function selectOutputCodeForManualCopy() {
+        try {
+          const range = document.createRange();
+          range.selectNodeContents(els.htmlCodeOutput);
+          const selection = window.getSelection();
+          if (selection) {
+            selection.removeAllRanges();
+            selection.addRange(range);
+          }
+        } catch (_) {}
+      }
+
+      async function copyHtmlToClipboard() {
+        const htmlCode = generateHtmlString();
+        if (!htmlCode) return;
+
+        els.copyErrorMsg.classList.add('hidden');
+
+        let copied = false;
+        // Najpierw document.execCommand('copy') przez ukryte textarea (niezawodne w file:// i iFrame)
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = htmlCode;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed';
+          ta.style.left = '-9999px';
+          document.body.appendChild(ta);
+          ta.select();
+          copied = document.execCommand('copy');
+          document.body.removeChild(ta);
+        } catch (_) {}
+
+        if (!copied && navigator.clipboard && navigator.clipboard.writeText) {
+          try {
+            await navigator.clipboard.writeText(htmlCode);
+            copied = true;
+          } catch (_) {}
+        }
+
+        if (copyResetTimer) clearTimeout(copyResetTimer);
+
+        if (copied) {
+          els.copyHtmlBtn.classList.remove('bg-blue-600', 'hover:bg-blue-700', 'active:bg-blue-800', 'bg-red-600', 'hover:bg-red-700');
+          els.copyHtmlBtn.classList.add('bg-emerald-600', 'hover:bg-emerald-700');
+          els.copyIcon.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />';
+          els.copyBtnText.textContent = 'Skopiowano!';
+
+          copyResetTimer = setTimeout(() => {
+            els.copyHtmlBtn.classList.remove('bg-emerald-600', 'hover:bg-emerald-700');
+            els.copyHtmlBtn.classList.add('bg-blue-600', 'hover:bg-blue-700', 'active:bg-blue-800');
+            els.copyIcon.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />';
+            els.copyBtnText.textContent = 'Kopiuj kod HTML';
+          }, 2200);
+        } else {
+          console.warn('Nie udało się skopiować kodu HTML do schowka.');
+          els.copyErrorMsg.classList.remove('hidden');
+          selectOutputCodeForManualCopy();
+
+          els.copyHtmlBtn.classList.remove('bg-blue-600', 'hover:bg-blue-700', 'active:bg-blue-800', 'bg-emerald-600', 'hover:bg-emerald-700');
+          els.copyHtmlBtn.classList.add('bg-red-600', 'hover:bg-red-700');
+          els.copyBtnText.textContent = 'Błąd kopiowania';
+
+          copyResetTimer = setTimeout(() => {
+            els.copyHtmlBtn.classList.remove('bg-red-600', 'hover:bg-red-700');
+            els.copyHtmlBtn.classList.add('bg-blue-600', 'hover:bg-blue-700', 'active:bg-blue-800');
+            els.copyBtnText.textContent = 'Kopiuj kod HTML';
+          }, 2500);
+        }
+      }
+
+      // =========================================================================
+      // 12. ZDARZENIA INTERFEJSU
+      // =========================================================================
+      els.refreshBtn.addEventListener('click', loadAllData);
+
+      els.searchInput.addEventListener('focus', () => {
+        renderDropdown(els.searchInput.value);
+      });
+
+      els.searchInput.addEventListener('input', (e) => {
+        const val = e.target.value;
+        renderDropdown(val);
+        runSearch(val);
+      });
+
+      els.searchInput.addEventListener('keydown', (e) => {
+        const isDropdownOpen = !els.dropdown.classList.contains('hidden');
+        const count = state.filteredDropdown.length;
+
+        if (e.key === 'ArrowDown') {
+          if (!isDropdownOpen) renderDropdown(els.searchInput.value);
+          if (count > 0) {
+            e.preventDefault();
+            state.activeDropdownIdx = (state.activeDropdownIdx + 1) % count;
+            highlightDropdownItem();
+          }
+        } else if (e.key === 'ArrowUp') {
+          if (isDropdownOpen && count > 0) {
+            e.preventDefault();
+            state.activeDropdownIdx = (state.activeDropdownIdx - 1 + count) % count;
+            highlightDropdownItem();
+          }
+        } else if (e.key === 'Enter') {
+          e.preventDefault();
+          if (isDropdownOpen && state.activeDropdownIdx >= 0 && state.filteredDropdown[state.activeDropdownIdx]) {
+            const chosen = state.filteredDropdown[state.activeDropdownIdx];
+            els.searchInput.value = chosen.primaryLabel;
+            hideDropdown();
+            runSearch(chosen.primaryLabel);
+          } else {
+            hideDropdown();
+            runSearch(els.searchInput.value);
+          }
+        } else if (e.key === 'Escape') {
+          hideDropdown();
+        }
+      });
+
+      els.dropdown.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-idx]');
+        if (!btn) return;
+        const idx = Number(btn.dataset.idx);
+        const chosen = state.filteredDropdown[idx];
+        if (!chosen) return;
+        els.searchInput.value = chosen.primaryLabel;
+        hideDropdown();
+        runSearch(chosen.primaryLabel);
+      });
+
+      document.addEventListener('click', (e) => {
+        if (!els.searchContainer.contains(e.target)) {
+          hideDropdown();
+        }
+      });
+
+      els.clearSearchBtn.addEventListener('click', () => {
+        els.searchInput.value = '';
+        hideDropdown();
+        runSearch('');
+        els.searchInput.focus();
+      });
+
+      // Zdarzenia priorytetów marek
+      els.resetPrioritiesBtn.addEventListener('click', resetPrioritiesFromSheet);
+
+      els.disablePrioritiesCheckbox.addEventListener('change', (e) => {
+        state.disablePriorities = e.target.checked;
+        saveDisablePriorities(state.disablePriorities);
+        syncPrioritySectionState();
+        resortAndRenderCurrentMatches();
+      });
+
+      els.addBrandBtn.addEventListener('click', addPriorityBrand);
+
+      els.addBrandInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          addPriorityBrand();
+        }
+      });
+
+      // Usuwanie kafelka oraz Drag & Drop na kafelkach priorytetowych
+      els.priorityTilesContainer.addEventListener('click', (e) => {
+        const removeBtn = e.target.closest('button[data-remove-idx]');
+        if (!removeBtn) return;
+        const idx = Number(removeBtn.dataset.removeIdx);
+        if (Number.isNaN(idx)) return;
+        state.priorityBrands.splice(idx, 1);
+        state.hasLocalPriorityOverride = true;
+        saveLocalPriorities(state.priorityBrands);
+        renderPriorityTiles();
+        resortAndRenderCurrentMatches();
+      });
+
+      els.priorityTilesContainer.addEventListener('dragstart', (e) => {
+        const tile = e.target.closest('[data-brand-idx]');
+        if (!tile) return;
+        state.draggedBrandIdx = Number(tile.dataset.brandIdx);
+        tile.classList.add('opacity-40');
+        if (e.dataTransfer) {
+          e.dataTransfer.effectAllowed = 'move';
+          e.dataTransfer.setData('text/plain', String(state.draggedBrandIdx));
+        }
+      });
+
+      els.priorityTilesContainer.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        const tile = e.target.closest('[data-brand-idx]');
+        if (!tile) return;
+        if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+        els.priorityTilesContainer.querySelectorAll('[data-brand-idx]').forEach((el) => {
+          el.classList.remove('ring-2', 'ring-blue-500');
+        });
+        tile.classList.add('ring-2', 'ring-blue-500');
+      });
+
+      els.priorityTilesContainer.addEventListener('dragleave', (e) => {
+        const tile = e.target.closest('[data-brand-idx]');
+        if (tile) tile.classList.remove('ring-2', 'ring-blue-500');
+      });
+
+      els.priorityTilesContainer.addEventListener('drop', (e) => {
+        e.preventDefault();
+        const tile = e.target.closest('[data-brand-idx]');
+        els.priorityTilesContainer.querySelectorAll('[data-brand-idx]').forEach((el) => {
+          el.classList.remove('ring-2', 'ring-blue-500', 'opacity-40');
+        });
+        if (!tile || state.draggedBrandIdx === null) return;
+        const targetIdx = Number(tile.dataset.brandIdx);
+        const fromIdx = state.draggedBrandIdx;
+        state.draggedBrandIdx = null;
+        if (Number.isNaN(targetIdx) || fromIdx === targetIdx) return;
+
+        const [moved] = state.priorityBrands.splice(fromIdx, 1);
+        state.priorityBrands.splice(targetIdx, 0, moved);
+        state.hasLocalPriorityOverride = true;
+        saveLocalPriorities(state.priorityBrands);
+
+        renderPriorityTiles();
+        resortAndRenderCurrentMatches();
+      });
+
+      els.priorityTilesContainer.addEventListener('dragend', () => {
+        state.draggedBrandIdx = null;
+        els.priorityTilesContainer.querySelectorAll('[data-brand-idx]').forEach((el) => {
+          el.classList.remove('ring-2', 'ring-blue-500', 'opacity-40');
+        });
+      });
+
+      // Zdarzenia listy wyników (checkboxy przy modelach)
+      els.resultsListContainer.addEventListener('change', (e) => {
+        const cb = e.target.closest('input[type="checkbox"][data-match-idx]');
+        if (!cb) return;
+        const idx = Number(cb.dataset.matchIdx);
+        if (Number.isNaN(idx) || !state.currentMatches[idx]) return;
+        state.currentMatches[idx].checked = cb.checked;
+        renderResultsList();
+        renderHtmlOutput();
+      });
+
+      // Grupowanie po marce i kopiowanie kodu HTML
+      els.groupByBrandCheckbox.addEventListener('change', (e) => {
+        state.groupByBrand = e.target.checked;
+        renderHtmlOutput();
+      });
+
+      els.copyHtmlBtn.addEventListener('click', copyHtmlToClipboard);
+
+      // =========================================================================
+      // 13. START APLIKACJI
+      // =========================================================================
+      renderPriorityTiles();
+      loadAllData();
+    })();
+  </script>
+</body>
+</html>
